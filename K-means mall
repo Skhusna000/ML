@@ -1,0 +1,39 @@
+# K-Means (uses the exact column names from your Mall_Customers.csv)
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+
+df = pd.read_csv('C:Desktop\\Codes\\Mall_Customers.csv')
+
+print(df.head(5))
+
+X = df[['Annual Income (k$)', 'Spending Score (1-100)']].values
+X_scaled = StandardScaler().fit_transform(X)
+
+# elbow to inspect inertias (optional)
+inertia = []
+for k in range(1, 11):
+    inertia.append(KMeans(n_clusters=k, random_state=42, n_init=10).fit(X_scaled).inertia_)
+plt.plot(range(1,11), inertia, marker='o')
+plt.xlabel('k'); plt.ylabel('Inertia'); plt.title('Elbow Method'); plt.show()
+
+# choose k (use the elbow result; defaulting to 5 commonly used for this dataset)
+k = 5
+kmeans = KMeans(n_clusters=k, random_state=42, n_init=10).fit(X_scaled)
+
+# remap labels to a canonical order (sort centers by first coordinate) so label numbers are consistent
+order = np.argsort(kmeans.cluster_centers_[:, 0])
+label_map = {old: int(np.where(order == old)[0][0]) for old in range(len(order))}
+mapped_labels = np.array([label_map[l] for l in kmeans.labels_])
+
+df['Cluster'] = mapped_labels
+print("Cluster centers (scaled):\n", kmeans.cluster_centers_)
+print("Label mapping (old->new):", label_map)
+display(df.head())
+
+# scatter (scaled axes)
+plt.scatter(X_scaled[:,0], X_scaled[:,1], c=mapped_labels, s=40, edgecolor='k')
+plt.xlabel('Annual Income (scaled)'); plt.ylabel('Spending Score (scaled)')
+plt.title(f'KMeans k={k}'); plt.show()
